@@ -1,0 +1,167 @@
+name: Autograding Tests
+on:
+  - push
+  - workflow_dispatch
+  - repository_dispatch
+
+permissions:
+  checks: write
+  actions: read
+  contents: read
+
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ===== Compile each file gracefully =====
+      - name: Compile each file (graceful)
+        run: |
+          set -e
+          build() {
+            file="$1.c"
+            out="$1"
+            flags="$2"
+            if [ -s "$file" ]; then
+              if ! gcc "$file" $flags -o "$out"; then
+                echo "::warning::Failed to compile $file (check that it defines int main())."
+              fi
+            else
+              echo "::warning::$file is missing or empty."
+            fi
+          }
+          build hw10-1
+          build hw10-2
+          # hw10-3 intentionally skipped
+          build ahw10-1
+          build ahw10-2
+
+      # ================== hw10-1 ==================
+      - name: hw10-1 Test 1
+        id: hw101_t1
+        uses: classroom-resources/autograding-io-grader@v1
+        with:
+          test-name: hw10-1 Test 1
+          command: bash -lc 'test -x ./hw10-1 && printf "%s\n" 10 | ./hw10-1 || echo "__MISSING_BINARY__"'
+          expected-output: |
+            ary1[0] = 10
+            ary1[1] = 10
+            ary1[2] = 10
+            ary1[3] = 10
+            ary1[4] = 10
+          comparison-method: exact
+          timeout: 10
+          max-score: 10
+
+      - name: hw10-1 Test 2
+        id: hw101_t2
+        uses: classroom-resources/autograding-io-grader@v1
+        with:
+          test-name: hw10-1 Test 2
+          command: bash -lc 'test -x ./hw10-1 && printf "%s\n" 69 | ./hw10-1 || echo "__MISSING_BINARY__"'
+          expected-output: |
+            ary1[0] = 69
+            ary1[1] = 69
+            ary1[2] = 69
+            ary1[3] = 69
+            ary1[4] = 69
+          comparison-method: exact
+          timeout: 10
+          max-score: 10
+
+      # ================== hw10-2 ==================
+      - name: hw10-2 Test 1
+        id: hw102_t1
+        uses: classroom-resources/autograding-io-grader@v1
+        with:
+          test-name: hw10-2 Test 1
+          command: bash -lc 'test -x ./hw10-2 && printf "%s\n%s\n%s\n%s\n%s\n" -5 100 -278 69 -74 | ./hw10-2 || echo "__MISSING_BINARY__"'
+          expected-output: |
+            Minimum of array is -278
+          comparison-method: exact
+          timeout: 10
+          max-score: 10
+
+      - name: hw10-2 Test 2
+        id: hw102_t2
+        uses: classroom-resources/autograding-io-grader@v1
+        with:
+          test-name: hw10-2 Test 2
+          command: bash -lc 'test -x ./hw10-2 && printf "%s\n%s\n%s\n%s\n%s\n" 1 2 3 4 5 | ./hw10-2 || echo "__MISSING_BINARY__"'
+          expected-output: |
+            Minimum of array is 1
+          comparison-method: exact
+          timeout: 10
+          max-score: 10
+
+      # ================== ahw10-1 ==================
+      - name: ahw10-1 Test 1
+        id: ahw101_t1
+        uses: classroom-resources/autograding-io-grader@v1
+        with:
+          test-name: ahw10-1 Test 1
+          command: bash -lc 'test -x ./ahw10-1 && printf "%s\n%s\n" 2 3 | ./ahw10-1 || echo "__MISSING_BINARY__"'
+          expected-output: |
+            2.00 to the power of 3 is 8.00
+          comparison-method: exact
+          timeout: 10
+          max-score: 10
+
+      - name: ahw10-1 Test 2
+        id: ahw101_t2
+        uses: classroom-resources/autograding-io-grader@v1
+        with:
+          test-name: ahw10-1 Test 2
+          command: bash -lc 'test -x ./ahw10-1 && printf "%s\n%s\n" 10 4 | ./ahw10-1 || echo "__MISSING_BINARY__"'
+          expected-output: |
+            10.00 to the power of 4 is 10000.00
+          comparison-method: exact
+          timeout: 10
+          max-score: 10
+
+      # ================== ahw10-2 ==================
+      - name: ahw10-2 Test 1
+        id: ahw102_t1
+        uses: classroom-resources/autograding-io-grader@v1
+        with:
+          test-name: ahw10-2 Test 1
+          command: bash -lc 'test -x ./ahw10-2 && printf "%s\n" 10 | ./ahw10-2 || echo "__MISSING_BINARY__"'
+          expected-output: |
+            10th Fibonacci number is: 55
+          comparison-method: exact
+          timeout: 10
+          max-score: 10
+
+      - name: ahw10-2 Test 2
+        id: ahw102_t2
+        uses: classroom-resources/autograding-io-grader@v1
+        with:
+          test-name: ahw10-2 Test 2
+          command: bash -lc 'test -x ./ahw10-2 && printf "%s\n" 14 | ./ahw10-2 || echo "__MISSING_BINARY__"'
+          expected-output: |
+            14th Fibonacci number is: 377
+          comparison-method: exact
+          timeout: 10
+          max-score: 10
+
+      # ===== Reporter =====
+      - name: Autograding Reporter
+        uses: classroom-resources/autograding-grading-reporter@v1
+        env:
+          HW101_T1_RESULTS: "${{ steps.hw101_t1.outputs.result }}"
+          HW101_T2_RESULTS: "${{ steps.hw101_t2.outputs.result }}"
+          HW102_T1_RESULTS: "${{ steps.hw102_t1.outputs.result }}"
+          HW102_T2_RESULTS: "${{ steps.hw102_t2.outputs.result }}"
+          AHW101_T1_RESULTS: "${{ steps.ahw101_t1.outputs.result }}"
+          AHW101_T2_RESULTS: "${{ steps.ahw101_t2.outputs.result }}"
+          AHW102_T1_RESULTS: "${{ steps.ahw102_t1.outputs.result }}"
+          AHW102_T2_RESULTS: "${{ steps.ahw102_t2.outputs.result }}"
+        with:
+          runners: >
+            hw101_t1, hw101_t2,
+            hw102_t1, hw102_t2,
+            ahw101_t1, ahw101_t2,
+            ahw102_t1, ahw102_t2
